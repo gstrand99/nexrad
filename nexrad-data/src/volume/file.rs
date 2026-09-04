@@ -75,7 +75,15 @@ impl File {
         if self.compressed() {
             return Err(crate::result::Error::CompressedFile);
         }
-        split_compressed_records(&self.0[size_of::<Header>()..])
+        let header_size = size_of::<Header>();
+        let records = self
+            .0
+            .get(header_size..)
+            .ok_or(crate::result::Error::TruncatedRecord {
+                expected: header_size,
+                actual: self.0.len(),
+            })?;
+        split_compressed_records(records)
     }
 
     /// Decodes this volume file into a common model scan containing sweeps and radials with moment

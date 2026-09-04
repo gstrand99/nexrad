@@ -7,6 +7,21 @@ use nexrad_data::result::Error;
 use nexrad_data::volume::{split_compressed_records, Record};
 
 #[test]
+fn truncated_volume_headers_return_errors() {
+    let header_size = std::mem::size_of::<nexrad_data::volume::Header>();
+    for length in 0..header_size {
+        let file = nexrad_data::volume::File::new(vec![0; length]);
+        assert!(matches!(
+            file.records(),
+            Err(Error::TruncatedRecord { expected, actual })
+                if expected == header_size && actual == length
+        ));
+    }
+    let file = nexrad_data::volume::File::new(vec![0; header_size]);
+    assert!(file.records().unwrap().is_empty());
+}
+
+#[test]
 fn test_split_records_empty() {
     let result = split_compressed_records(&[]);
     assert!(result.is_ok());
